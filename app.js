@@ -17,6 +17,18 @@
 
   function videoOf(i) { return cards[i].querySelector('video'); }
 
+  // Phones get the lighter encode. Nothing is fetched until a card is asked to
+  // play (every video is preload="none"), so this swap costs nothing up front.
+  var wantLight = window.matchMedia && window.matchMedia('(max-width: 600px)').matches;
+
+  function prefetch(i) {
+    var v = videoOf(((i % cards.length) + cards.length) % cards.length);
+    if (!v || v.getAttribute('data-warmed') === '1') return;
+    v.setAttribute('data-warmed', '1');
+    if (v.preload !== 'auto') { v.preload = 'auto'; }
+    if (v.readyState === 0) { try { v.load(); } catch (err) {} }
+  }
+
   function pauseOthers(except) {
     cards.forEach(function (c, i) {
       if (i === except) return;
@@ -30,6 +42,7 @@
     var v = videoOf(i);
     if (!v) return;
     pauseOthers(i);
+    if (!v.classList.contains('is-ready')) { cards[i].classList.add('is-loading'); }
     var p = v.play();
     if (p && p.catch) { p.catch(function () {}); }
     cards[i].classList.add('playing');
@@ -40,6 +53,24 @@
     if (v && !v.paused) { v.pause(); }
     cards[i].classList.remove('playing');
   }
+
+  cards.forEach(function (c, i) {
+    var v = c.querySelector('video');
+    if (!v) return;
+    if (wantLight) {
+      var light = v.getAttribute('data-light');
+      if (light) { v.src = light; }
+    }
+    v.addEventListener('playing', function () {
+      v.classList.add('is-ready');
+      c.classList.remove('is-loading');
+      prefetch(i + 1);
+    });
+    v.addEventListener('waiting', function () {
+      if (!v.classList.contains('is-ready')) { c.classList.add('is-loading'); }
+    });
+    v.addEventListener('error', function () { c.classList.remove('is-loading'); });
+  });
 
   if (!deckMode) {
     // Plain grid: play on hover (desktop) or tap, one at a time.
