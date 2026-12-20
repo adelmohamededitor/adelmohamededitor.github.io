@@ -275,6 +275,89 @@ html.js-deck .deck-nav{
   html.js-deck .deck-card .tag{font-size:12px;bottom:11px}
 }
 
+/* ---------- editing timeline panel ---------- */
+.tl-panel{
+  background:var(--panel);border:1px solid var(--line);border-radius:22px;
+  padding:clamp(12px,2vw,20px);
+  box-shadow:0 40px 80px -50px rgba(0,0,0,.9);
+  backdrop-filter:blur(8px);
+}
+.tl-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.tl-dots{display:flex;gap:6px}
+.tl-dots i{width:9px;height:9px;border-radius:50%;background:rgba(246,242,255,.18)}
+.tl-time{font-size:13.5px;font-weight:900;color:var(--accent);letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.tl-file{font-size:12px;color:var(--muted);letter-spacing:.3px}
+.tl-sound{
+  margin-inline-start:auto;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;
+  padding:9px 16px;border-radius:999px;color:#16091f;
+  background:linear-gradient(180deg,#ff8a2b,var(--accent));border:1px solid transparent;
+  transition:transform .2s ease, box-shadow .2s ease, background .2s ease, color .2s ease;
+}
+.tl-sound:hover{transform:translateY(-1px)}
+.tl-sound[aria-pressed="true"]{background:rgba(255,255,255,.06);color:#ffb37a;border-color:rgba(248,115,22,.5)}
+.tl-body{display:grid;grid-template-columns:172px 1fr;gap:clamp(12px,2vw,22px);align-items:center}
+.tl-screen{
+  position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;
+  border:1px solid var(--line);background:#0c0619;cursor:pointer;
+}
+.tl-screen video{width:100%;height:100%;object-fit:cover;display:block}
+.tl-badge{
+  position:absolute;inset:auto 0 10px;margin:auto;width:max-content;max-width:90%;
+  font-size:11px;font-weight:800;color:#16091f;padding:5px 11px;border-radius:99px;
+  background:linear-gradient(180deg,#ff8a2b,var(--accent));
+  box-shadow:0 8px 20px -8px rgba(248,115,22,.8);pointer-events:none;
+}
+.tl-tracks{position:relative;--lw:38px;--gap:8px;padding-top:2px}
+.tl-row{display:grid;grid-template-columns:var(--lw) 1fr;align-items:center;gap:var(--gap);margin-bottom:7px}
+.tl-tag{font-size:10.5px;font-weight:900;color:var(--muted);text-align:center;letter-spacing:.6px}
+.tl-row-ruler{margin-bottom:5px}
+.tl-ruler{
+  position:relative;height:18px;
+  background-image:repeating-linear-gradient(90deg,rgba(168,140,255,.28) 0 1px,transparent 1px 100%);
+  background-size:calc(100% / 30) 6px;background-repeat:repeat-x;background-position:bottom;
+}
+.tl-ruler span{
+  position:absolute;top:-1px;transform:translateX(-50%);
+  font-size:9.5px;font-weight:700;color:rgba(178,166,214,.75);
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.tl-lane{position:relative;height:28px;border-radius:6px;background:rgba(255,255,255,.025)}
+.tl-clip{
+  position:absolute;top:0;height:28px;border-radius:6px;
+  background:rgba(248,115,22,.16);border:1px solid rgba(248,115,22,.55);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.tl-clip em{
+  font-style:normal;font-size:10.5px;font-weight:800;color:#ffc39a;white-space:nowrap;
+  text-overflow:ellipsis;overflow:hidden;padding:0 5px;
+}
+.tl-clip.cap{background:rgba(168,140,255,.12);border-color:rgba(168,140,255,.45)}
+.tl-clip.cap em{color:#cbb9ff}
+.tl-clip.sfx{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.16)}
+.tl-clip.sfx em{color:var(--muted);font-size:9.5px}
+.tl-clip.audio{
+  background:rgba(120,90,220,.14);border-color:rgba(168,140,255,.45);
+  justify-content:flex-start;background-image:url("assets/timeline/wave-c4.png");
+  background-size:100% 100%;background-repeat:no-repeat;
+}
+.tl-clip.audio em{color:#e6dcff;background:rgba(10,5,22,.55);border-radius:4px}
+.tl-ph{
+  position:absolute;top:0;bottom:2px;width:2px;background:var(--accent);
+  left:calc(var(--lw) + var(--gap) + (100% - var(--lw) - var(--gap)) * var(--p,0));
+  box-shadow:0 0 12px rgba(248,115,22,.6);
+  pointer-events:none;
+}
+.tl-ph b{
+  position:absolute;top:-4px;left:-5px;width:12px;height:12px;border-radius:3px;
+  background:var(--accent);
+}
+@media (max-width:700px){
+  .tl-body{grid-template-columns:1fr}
+  .tl-screen{width:min(190px,52vw);margin:0 auto}
+  .tl-file{display:none}
+  .tl-sound{margin-inline-start:0}
+}
+
 /* ---------- deliverables ---------- */
 .deliver{
   list-style:none;padding:0;margin:0;
