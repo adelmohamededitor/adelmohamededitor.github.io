@@ -232,7 +232,7 @@ html.js-deck .deck-nav{
 @media (max-width:560px){
   html.js-deck .work-grid.deck{
     --cw:clamp(178px,52vw,240px);
-    --s1:17%;--s2:29%;--s3:37%;
+    --s1:16%;--s2:26%;--s3:33%;
     height:calc(var(--ch) + 32px);
   }
   html.js-deck .deck-card h3{font-size:14px;bottom:28px}
