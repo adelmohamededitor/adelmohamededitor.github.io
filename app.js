@@ -223,6 +223,24 @@
 
   render();
 
+  // Warm the front card a little before the deck reaches the screen, so the
+  // reel has a head start on a slow connection.
+  if ('IntersectionObserver' in window) {
+    var near = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        near.disconnect();
+        loadPoster(active);
+        var v0 = videoOf(active);
+        if (v0 && !v0.classList.contains('is-ready')) {
+          v0.preload = 'auto';
+          if (v0.readyState === 0) { try { v0.load(); } catch (err) {} }
+        }
+      });
+    }, { rootMargin: '700px 0px 700px 0px', threshold: 0 });
+    near.observe(deck);
+  }
+
   // Start the front card when the deck first comes into view; pause it when the
   // deck leaves the screen, so nothing plays off-screen.
   if ('IntersectionObserver' in window) {
@@ -236,6 +254,26 @@
   } else {
     play(0);
   }
+})();
+
+// Hero reel: on a slow link the poster is shown first and the video starts a
+// few seconds later, so it never competes with the reels for bandwidth.
+(function () {
+  var hero = document.querySelector('.phone-video');
+  if (!hero) return;
+  var src = hero.getAttribute('data-src');
+  if (!src) return;
+  var c = navigator.connection || {};
+  var down = typeof c.downlink === 'number' ? c.downlink : null;
+  var slow = (down !== null && down < 1.5) || /(^|-)2g$/.test(c.effectiveType || '');
+  function start() {
+    if (hero.getAttribute('src')) return;
+    hero.setAttribute('src', src);
+    hero.preload = 'auto';
+    var p = hero.play();
+    if (p && p.catch) { p.catch(function () {}); }
+  }
+  if (slow) { setTimeout(start, 3000); } else { start(); }
 })();
 
 // Copy the Instagram handle.
