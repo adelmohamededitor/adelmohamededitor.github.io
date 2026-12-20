@@ -336,6 +336,77 @@
   });
 })();
 
+// Editing-timeline panel: one reel playing inside a mock editing timeline, with
+// a playhead and timecode driven by the video's real currentTime.
+(function () {
+  var panel = document.querySelector('[data-tl]');
+  if (!panel) return;
+  var v = panel.querySelector('video');
+  var ph = panel.querySelector('[data-tl-ph]');
+  var tc = panel.querySelector('[data-tl-time]');
+  var snd = panel.querySelector('[data-tl-sound]');
+  if (!v) return;
+
+  var light = window.matchMedia && window.matchMedia('(max-width: 600px)').matches;
+  var src = light ? (v.getAttribute('data-light') || v.getAttribute('data-src')) : v.getAttribute('data-src');
+
+  function load() {
+    if (v.getAttribute('src')) return;
+    v.setAttribute('src', src);
+    v.preload = 'auto';
+  }
+
+  function paint() {
+    var d = v.duration || 6;
+    var p = Math.min(1, (v.currentTime || 0) / d);
+    if (ph) { ph.style.setProperty('--p', p.toFixed(4)); }
+    if (tc) {
+      var t = v.currentTime || 0;
+      var mm = Math.floor(t / 60);
+      var ss = Math.floor(t % 60);
+      var ff = Math.floor((t % 1) * 30);
+      tc.textContent = '00:' + (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss + ':' + (ff < 10 ? '0' : '') + ff;
+    }
+  }
+
+  v.addEventListener('timeupdate', paint);
+  v.addEventListener('loadedmetadata', paint);
+  v.addEventListener('seeked', paint);
+
+  function setSound(on) {
+    v.muted = !on;
+    if (snd) {
+      snd.setAttribute('aria-pressed', on ? 'true' : 'false');
+      snd.textContent = on ? 'اقفل الصوت' : 'شغّله بالصوت';
+    }
+  }
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          load();
+          var p = v.play();
+          if (p && p.catch) { p.catch(function () {}); }
+        } else if (!v.paused) { v.pause(); }
+      });
+    }, { threshold: 0.3 }).observe(v);
+  } else { load(); }
+
+  panel.addEventListener('click', function () {
+    setSound(true);
+    if (v.paused) { load(); var p = v.play(); if (p && p.catch) { p.catch(function () {}); } }
+  });
+
+  if (snd) {
+    snd.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setSound(v.muted);
+      if (v.paused) { load(); var p = v.play(); if (p && p.catch) { p.catch(function () {}); } }
+    });
+  }
+})();
+
 // Reveal on scroll: sections, cards and the deck come in as they enter the
 // viewport, side-by-side items cascading one after another. No libraries.
 (function () {
