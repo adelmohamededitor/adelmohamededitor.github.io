@@ -356,6 +356,9 @@ html.js-deck .deck-nav{
   .tl-screen{width:min(190px,52vw);margin:0 auto}
   .tl-file{display:none}
   .tl-sound{margin-inline-start:0}
+  .tl-clip.sfx em{display:none}
+  .tl-clip.sfx{min-width:9px}
+  .tl-clip em{font-size:10.5px}
 }
 
 /* ---------- deliverables ---------- */
