@@ -21,6 +21,20 @@
   // play (every video is preload="none"), so this swap costs nothing up front.
   var wantLight = window.matchMedia && window.matchMedia('(max-width: 600px)').matches;
 
+  // Posters are 16-19 KB WebP files and are fetched only when a card needs
+  // them; the blurred base64 placeholder painted in the HTML covers every card
+  // from the very first paint, so a card is never empty.
+  function loadPoster(i) {
+    var n = cards.length;
+    var img = cards[((i % n) + n) % n].querySelector('.reel-poster');
+    if (!img || img.getAttribute('data-loaded') === '1') return;
+    var src = img.getAttribute('data-src');
+    if (!src) return;
+    img.setAttribute('data-loaded', '1');
+    img.addEventListener('load', function () { img.classList.add('is-ready'); });
+    img.src = src;
+  }
+
   function prefetch(i) {
     var v = videoOf(((i % cards.length) + cards.length) % cards.length);
     if (!v || v.getAttribute('data-warmed') === '1') return;
@@ -42,6 +56,7 @@
     var v = videoOf(i);
     if (!v) return;
     pauseOthers(i);
+    loadPoster(i);
     if (!v.classList.contains('is-ready')) { cards[i].classList.add('is-loading'); }
     var p = v.play();
     if (p && p.catch) { p.catch(function () {}); }
@@ -65,12 +80,24 @@
       v.classList.add('is-ready');
       c.classList.remove('is-loading');
       prefetch(i + 1);
+      loadPoster(i + 1);
+      loadPoster(i - 1);
+      warmPosters(i);
     });
     v.addEventListener('waiting', function () {
       if (!v.classList.contains('is-ready')) { c.classList.add('is-loading'); }
     });
     v.addEventListener('error', function () { c.classList.remove('is-loading'); });
   });
+
+  function warmPosters(from) {
+    var n = cards.length;
+    for (var k = 1; k < n; k++) {
+      (function (k) {
+        setTimeout(function () { loadPoster(from + k); }, 400 * k);
+      })(k);
+    }
+  }
 
   if (!deckMode) {
     // Plain grid: play on hover (desktop) or tap, one at a time.
@@ -88,6 +115,7 @@
         reel.addEventListener('mouseleave', function () { stop(cards.indexOf(reel)); });
       }
     });
+    cards.forEach(function (c, i) { setTimeout(function () { loadPoster(i); }, 150 * i); });
     return;
   }
 
