@@ -256,24 +256,33 @@
   }
 })();
 
-// Hero reel: on a slow link the poster is shown first and the video starts a
-// few seconds later, so it never competes with the reels for bandwidth.
+// Hero reel: the poster shows first and the video starts just after the page
+// has loaded, so it never competes with the critical files. It also pauses
+// whenever it scrolls out of view, which frees the link for the reels.
 (function () {
   var hero = document.querySelector('.phone-video');
   if (!hero) return;
   var src = hero.getAttribute('data-src');
   if (!src) return;
-  var c = navigator.connection || {};
-  var down = typeof c.downlink === 'number' ? c.downlink : null;
-  var slow = (down !== null && down < 1.5) || /(^|-)2g$/.test(c.effectiveType || '');
   function start() {
-    if (hero.getAttribute('src')) return;
-    hero.setAttribute('src', src);
-    hero.preload = 'auto';
+    if (!hero.getAttribute('src')) {
+      hero.setAttribute('src', src);
+      hero.preload = 'auto';
+    }
     var p = hero.play();
     if (p && p.catch) { p.catch(function () {}); }
   }
-  if (slow) { setTimeout(start, 3000); } else { start(); }
+  function schedule() { setTimeout(start, 1200); }
+  if (document.readyState === 'complete') { schedule(); }
+  else { window.addEventListener('load', schedule); }
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { start(); } else if (!hero.paused) { hero.pause(); }
+      });
+    }, { threshold: 0.25 }).observe(hero);
+  }
 })();
 
 // Copy the Instagram handle.
