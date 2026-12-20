@@ -375,7 +375,17 @@
     }
   }
 
-  v.addEventListener('timeupdate', paint);
+  // The playhead is driven by requestAnimationFrame reading currentTime every
+  // frame, not by the coarser timeupdate event, so it glides instead of
+  // stepping. The loop only runs while the reel is playing and on screen.
+  var raf = 0;
+  function loop() { paint(); raf = requestAnimationFrame(loop); }
+  function startLoop() { if (!raf) { raf = requestAnimationFrame(loop); } }
+  function stopLoop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } paint(); }
+
+  v.addEventListener('playing', startLoop);
+  v.addEventListener('pause', stopLoop);
+  v.addEventListener('ended', stopLoop);
   v.addEventListener('loadedmetadata', paint);
   v.addEventListener('seeked', paint);
 
@@ -383,7 +393,8 @@
     v.muted = !on;
     if (snd) {
       snd.setAttribute('aria-pressed', on ? 'true' : 'false');
-      snd.textContent = on ? 'اقفل الصوت' : 'شغّله بالصوت';
+      snd.setAttribute('aria-label', on ? 'اقفل الصوت' : 'تشغيل الصوت');
+      snd.setAttribute('title', on ? 'اقفل الصوت' : 'تشغيل الصوت');
     }
   }
 
