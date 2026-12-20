@@ -1,69 +1,201 @@
-// Reels: play on hover (desktop) or tap (phone). Only one plays at a time.
+// Reels. With .js-deck on <html> they behave like a hand of cards: one card in
+// front plays, the rest sit stacked behind it, and he can pick or flip through
+// them. Without it (no JS, or reduced motion) they stay a plain grid.
 (function () {
-  var reels = Array.prototype.slice.call(document.querySelectorAll('[data-reel]'));
+  var deck = document.querySelector('[data-deck]');
+  if (!deck) return;
+  var cards = Array.prototype.slice.call(deck.querySelectorAll('.deck-card'));
+  if (!cards.length) return;
 
-  function stop(reel) {
-    var v = reel.querySelector('video');
-    reel.classList.remove('playing');
-    if (v) { v.pause(); }
+  var deckMode = document.documentElement.classList.contains('js-deck');
+  var nav = document.querySelector('[data-deck-nav]');
+  var prevBtn = nav ? nav.querySelector('[data-deck-prev]') : null;
+  var nextBtn = nav ? nav.querySelector('[data-deck-next]') : null;
+  var dotsWrap = nav ? nav.querySelector('.deck-dots') : null;
+  var dots = [];
+  var active = 0;
+
+  function videoOf(i) { return cards[i].querySelector('video'); }
+
+  function pauseOthers(except) {
+    cards.forEach(function (c, i) {
+      if (i === except) return;
+      c.classList.remove('playing');
+      var v = videoOf(i);
+      if (v && !v.paused) { v.pause(); }
+    });
   }
 
-  function play(reel) {
-    var v = reel.querySelector('video');
+  function play(i) {
+    var v = videoOf(i);
     if (!v) return;
-    reels.forEach(function (r) { if (r !== reel) stop(r); });
+    pauseOthers(i);
     var p = v.play();
     if (p && p.catch) { p.catch(function () {}); }
-    reel.classList.add('playing');
+    cards[i].classList.add('playing');
   }
 
-  reels.forEach(function (reel) {
-    var btn = reel.querySelector('.play');
-    if (btn) {
-      btn.addEventListener('click', function () {
-        if (reel.classList.contains('playing')) { stop(reel); } else { play(reel); }
-      });
-    }
-    reel.querySelector('video').addEventListener('click', function () {
-      if (reel.classList.contains('playing')) { stop(reel); } else { play(reel); }
+  function stop(i) {
+    var v = videoOf(i);
+    if (v && !v.paused) { v.pause(); }
+    cards[i].classList.remove('playing');
+  }
+
+  if (!deckMode) {
+    // Plain grid: play on hover (desktop) or tap, one at a time.
+    cards.forEach(function (reel) {
+      var btn = reel.querySelector('.play');
+      var v = reel.querySelector('video');
+      function toggle() {
+        if (reel.classList.contains('playing')) { stop(cards.indexOf(reel)); }
+        else { play(cards.indexOf(reel)); }
+      }
+      if (btn) { btn.addEventListener('click', toggle); }
+      if (v) { v.addEventListener('click', toggle); }
+      if (window.matchMedia && window.matchMedia('(hover:hover)').matches) {
+        reel.addEventListener('mouseenter', function () { play(cards.indexOf(reel)); });
+        reel.addEventListener('mouseleave', function () { stop(cards.indexOf(reel)); });
+      }
     });
-    if (window.matchMedia('(hover:hover)').matches) {
-      reel.addEventListener('mouseenter', function () { play(reel); });
-      reel.addEventListener('mouseleave', function () { stop(reel); });
+    return;
+  }
+
+  // ---- deck mode ----
+  function slotFor(i) {
+    var n = cards.length;
+    var d = (i - active + n) % n;
+    if (d === 0) return 0;
+    if (d === 1) return 1;
+    if (d === 2) return 2;
+    if (d === 3) return 3;
+    if (d === 4) return -2;
+    return -1;
+  }
+
+  function render() {
+    cards.forEach(function (c, i) {
+      var s = slotFor(i);
+      c.setAttribute('data-slot', s);
+      c.setAttribute('tabindex', s === 0 ? '0' : '-1');
+    });
+    dots.forEach(function (d, i) {
+      if (i === active) { d.setAttribute('aria-current', 'true'); }
+      else { d.removeAttribute('aria-current'); }
+    });
+  }
+
+  function go(i) {
+    var n = cards.length;
+    active = ((i % n) + n) % n;
+    render();
+    play(active);
+  }
+
+  if (dotsWrap) {
+    cards.forEach(function (c, i) {
+      var d = document.createElement('button');
+      d.type = 'button';
+      d.className = 'deck-dot';
+      d.setAttribute('aria-label', 'ريل رقم ' + (i + 1));
+      d.addEventListener('click', function () { go(i); });
+      dotsWrap.appendChild(d);
+      dots.push(d);
+    });
+  }
+
+  cards.forEach(function (c, i) {
+    c.addEventListener('click', function () {
+      if (dragged) return;
+      var s = parseInt(c.getAttribute('data-slot'), 10);
+      if (s !== 0) { go(i); return; }
+      if (c.classList.contains('playing')) { stop(i); } else { play(i); }
+    });
+    c.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(i); }
+    });
+  });
+
+  if (prevBtn) { prevBtn.addEventListener('click', function () { go(active - 1); }); }
+  if (nextBtn) { nextBtn.addEventListener('click', function () { go(active + 1); }); }
+
+  deck.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(active - 1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(active + 1); }
+  });
+
+  // Swipe / drag: touch, pen or mouse.
+  var startX = 0, startY = 0, tracking = false, dragged = false;
+
+  deck.addEventListener('pointerdown', function (e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    tracking = true; dragged = false;
+    startX = e.clientX; startY = e.clientY;
+  });
+
+  deck.addEventListener('pointermove', function (e) {
+    if (!tracking) return;
+    var dx = e.clientX - startX;
+    var dy = e.clientY - startY;
+    if (!dragged && Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy)) {
+      dragged = true;
+      try { deck.setPointerCapture(e.pointerId); } catch (err) {}
+      deck.style.transition = 'none';
+    }
+    if (dragged) {
+      deck.style.transform = 'translateX(' + Math.round(dx * 0.22) + 'px)';
+      if (e.cancelable) { e.preventDefault(); }
     }
   });
 
-  // Pause everything that scrolls out of view.
+  function endDrag(e) {
+    if (!tracking) return;
+    tracking = false;
+    var dx = e ? e.clientX - startX : 0;
+    deck.style.transition = '';
+    deck.style.transform = '';
+    if (dragged) {
+      if (dx <= -40) { go(active + 1); }
+      else if (dx >= 40) { go(active - 1); }
+      setTimeout(function () { dragged = false; }, 80);
+    }
+  }
+  deck.addEventListener('pointerup', endDrag);
+  deck.addEventListener('pointercancel', endDrag);
+
+  render();
+
+  // Start the front card when the deck first comes into view; pause it when the
+  // deck leaves the screen, so nothing plays off-screen.
   if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
+    var dio = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
-        if (!e.isIntersecting) {
-          var r = e.target.closest('[data-reel]');
-          if (r) stop(r);
-        }
+        if (e.isIntersecting) { play(active); }
+        else { stop(active); }
       });
-    }, { threshold: 0.15 });
-    reels.forEach(function (r) { io.observe(r); });
+    }, { threshold: 0.35 });
+    dio.observe(deck);
+  } else {
+    play(0);
   }
-
-  // Copy the Instagram handle.
-  var copyBtn = document.querySelector('[data-copy]');
-  if (copyBtn) {
-    copyBtn.addEventListener('click', function () {
-      var text = copyBtn.getAttribute('data-copy');
-      var done = function () {
-        copyBtn.textContent = 'اتنسخ ✓';
-        setTimeout(function () { copyBtn.textContent = 'انسخ الهاندل'; }, 1800);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done).catch(function () {});
-      }
-    });
-  }
-
 })();
 
-// Reveal on scroll: sections, cards and the six reels come in as they enter the
+// Copy the Instagram handle.
+(function () {
+  var copyBtn = document.querySelector('[data-copy]');
+  if (!copyBtn) return;
+  copyBtn.addEventListener('click', function () {
+    var text = copyBtn.getAttribute('data-copy');
+    var done = function () {
+      copyBtn.textContent = 'اتنسخ ✓';
+      setTimeout(function () { copyBtn.textContent = 'انسخ الهاندل'; }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {});
+    }
+  });
+})();
+
+// Reveal on scroll: sections, cards and the deck come in as they enter the
 // viewport, side-by-side items cascading one after another. No libraries.
 (function () {
   var items = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
@@ -76,7 +208,6 @@
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce || !('IntersectionObserver' in window)) { showAll(); return; }
 
-  // Stagger neighbours inside the same grid so they arrive one by one.
   items.forEach(function (el) {
     var group = el.parentNode;
     if (!group || !group.children) return;
@@ -103,8 +234,6 @@
     return;
   }
 
-  // Safety net: if anything on screen has not been revealed by the time the page
-  // has loaded (or a late layout change moved it), show it rather than leave it blank.
   function sweep() {
     var vh = window.innerHeight || document.documentElement.clientHeight;
     items.forEach(function (el) {
