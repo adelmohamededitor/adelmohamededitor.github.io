@@ -246,6 +246,17 @@ html.js-deck .deck-nav{
 }
 .deck-arrow:hover{border-color:var(--accent);background:var(--accent-soft);color:#ffd9bd}
 .deck-arrow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.deck-sound{
+  width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--text);padding:0;
+  transition:border-color .25s ease, background .25s ease, color .25s ease;
+}
+.deck-sound:hover{border-color:var(--accent);background:var(--accent-soft);color:#ffd9bd}
+.deck-sound svg{width:20px;height:20px;fill:currentColor}
+.deck-sound[aria-pressed="true"]{border-color:var(--accent);color:#ffb37a;background:var(--accent-soft)}
+.deck-sound .ico-on{display:none}
+.deck-sound[aria-pressed="true"] .ico-on{display:block}
+.deck-sound[aria-pressed="true"] .ico-off{display:none}
 .deck-dots{display:flex;align-items:center;gap:8px}
 .deck-dot{
   width:9px;height:9px;padding:0;border:0;border-radius:99px;cursor:pointer;
