@@ -12,7 +12,7 @@
 <meta property="og:url" content="https://adelmohamededitor.github.io/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a0516">
-<script>document.documentElement.className+=" js-reveal";</script>
+<script>(function(d){d.className+=" js-reveal";if(!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){d.className+=" js-deck";}})(document.documentElement);</script>
 <link rel="icon" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -80,8 +80,8 @@
       <h2>شغل حقيقي</h2>
       <p>ريلز اتعملت لجيمات وكوتشات. دوس على أي ريل يتشغّل من غير صوت، والكابشنز هي اللي بتحكي.</p>
     </div>
-    <div class="work-grid">
-      <article class="reel reveal" data-reel>
+    <div class="work-grid deck reveal" data-deck>
+      <article class="reel deck-card" data-reel data-slot="0">
         <div class="reel-frame">
           <video src="assets/reels/c1.mp4" poster="assets/reels/c1.jpg" muted loop playsinline preload="none" aria-label="ريل كوتش لياقة"></video>
           <button class="play" type="button" aria-label="تشغيل الريل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
@@ -90,7 +90,7 @@
         <p class="tag">كابشنز عربي</p>
       </article>
 
-      <article class="reel reveal" data-reel>
+      <article class="reel deck-card" data-reel data-slot="1">
         <div class="reel-frame">
           <video src="assets/reels/c2.mp4" poster="assets/reels/c2.jpg" muted loop playsinline preload="none" aria-label="ريل تغذية"></video>
           <button class="play" type="button" aria-label="تشغيل الريل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
@@ -99,7 +99,7 @@
         <p class="tag">كابشنز عربي</p>
       </article>
 
-      <article class="reel reveal" data-reel>
+      <article class="reel deck-card" data-reel data-slot="2">
         <div class="reel-frame">
           <video src="assets/reels/c3.mp4" poster="assets/reels/c3.jpg" muted loop playsinline preload="none" aria-label="ريل تمرين"></video>
           <button class="play" type="button" aria-label="تشغيل الريل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
@@ -108,7 +108,7 @@
         <p class="tag">تلوين وصوت</p>
       </article>
 
-      <article class="reel reveal" data-reel>
+      <article class="reel deck-card" data-reel data-slot="3">
         <div class="reel-frame">
           <video src="assets/reels/c4.mp4" poster="assets/reels/c4.jpg" muted loop playsinline preload="none" aria-label="ريل كوتش في الجيم"></video>
           <button class="play" type="button" aria-label="تشغيل الريل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
@@ -117,7 +117,7 @@
         <p class="tag">كابشنز عربي</p>
       </article>
 
-      <article class="reel reveal" data-reel>
+      <article class="reel deck-card" data-reel data-slot="-2">
         <div class="reel-frame">
           <video src="assets/reels/c5.mp4" poster="assets/reels/c5.jpg" muted loop playsinline preload="none" aria-label="ريل جيم"></video>
           <button class="play" type="button" aria-label="تشغيل الريل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
@@ -126,7 +126,7 @@
         <p class="tag">كابشنز عربي</p>
       </article>
 
-      <article class="reel reveal" data-reel>
+      <article class="reel deck-card" data-reel data-slot="-1">
         <div class="reel-frame">
           <video src="assets/reels/c6.mp4" poster="assets/reels/c6.jpg" muted loop playsinline preload="none" aria-label="ريل كوتش"></video>
           <button class="play" type="button" aria-label="تشغيل الريل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
@@ -134,6 +134,12 @@
         <h3>ريل كوتش</h3>
         <p class="tag">هوك وساوند</p>
       </article>
+    </div>
+
+    <div class="deck-nav" data-deck-nav>
+      <button class="deck-arrow" type="button" data-deck-prev aria-label="الريل اللي قبله"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="deck-dots" role="tablist" aria-label="اختار ريل"></div>
+      <button class="deck-arrow" type="button" data-deck-next aria-label="الريل اللي بعده"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     </div>
   </section>
 
