@@ -159,6 +159,86 @@ p{margin:0}
 .reel h3{font-size:16px;margin:12px 0 2px}
 .reel .tag{font-size:13px;color:var(--accent);font-weight:700}
 
+/* ---------- work deck: the six reels behave like a hand of cards ---------- */
+/* Plain grid by default (no JS, or reduced motion). The stacked layout is
+   switched on only when <html> carries .js-deck. */
+.work-grid.deck{position:relative}
+.deck-nav{display:none}
+
+html.js-deck .work-grid.deck{
+  --cw:clamp(200px,25vw,290px);
+  --ch:calc(var(--cw) * 16 / 9);
+  --s1:24%;--s2:41%;--s3:52%;
+  display:block;
+  height:calc(var(--ch) + 44px);
+  max-width:100%;
+  margin:0 auto;
+  touch-action:pan-y;
+  -webkit-user-select:none;user-select:none;
+}
+html.js-deck .deck-card{
+  position:absolute;left:50%;top:50%;margin:0;
+  width:var(--cw);height:var(--ch);
+  border-radius:var(--radius);
+  transform:translate(-50%,-50%) translateX(var(--dx,0%)) translateY(var(--dy,0px)) rotate(var(--rot,0deg)) scale(var(--sc,1));
+  transition:transform .55s cubic-bezier(.22,.68,.2,1), box-shadow .4s ease;
+  cursor:pointer;
+  background:#0c0619;
+}
+html.js-deck .deck-card .reel-frame{position:absolute;inset:0;aspect-ratio:auto;height:100%;width:100%}
+html.js-deck .deck-card::after{
+  content:"";position:absolute;inset:auto 0 0;height:40%;
+  border-radius:0 0 var(--radius) var(--radius);
+  background:linear-gradient(180deg,rgba(7,3,16,0),rgba(7,3,16,.88) 72%);
+  pointer-events:none;z-index:1;
+}
+html.js-deck .deck-card h3,
+html.js-deck .deck-card .tag{
+  position:absolute;inset-inline:0;z-index:2;margin:0;
+  padding-inline:16px;text-align:start;
+}
+html.js-deck .deck-card h3{bottom:32px;font-size:15px}
+html.js-deck .deck-card .tag{bottom:13px;font-size:12.5px}
+html.js-deck .deck-card:not([data-slot="0"]) .play{opacity:0;pointer-events:none}
+html.js-deck .deck-card:not([data-slot="0"]) h3,
+html.js-deck .deck-card:not([data-slot="0"]) .tag{opacity:0;visibility:hidden}
+html.js-deck .deck-card[data-slot="0"]{--dx:0%;--rot:0deg;--sc:1;--dy:0px;z-index:6;box-shadow:0 34px 70px -34px rgba(0,0,0,.95)}
+html.js-deck .deck-card[data-slot="1"]{--dx:var(--s1);--rot:7deg;--sc:.93;--dy:8px;z-index:5}
+html.js-deck .deck-card[data-slot="-1"]{--dx:calc(var(--s1) * -1);--rot:-7deg;--sc:.93;--dy:8px;z-index:5}
+html.js-deck .deck-card[data-slot="2"]{--dx:var(--s2);--rot:12deg;--sc:.86;--dy:16px;z-index:4}
+html.js-deck .deck-card[data-slot="-2"]{--dx:calc(var(--s2) * -1);--rot:-12deg;--sc:.86;--dy:16px;z-index:4}
+html.js-deck .deck-card[data-slot="3"]{--dx:var(--s3);--rot:16deg;--sc:.8;--dy:24px;z-index:3}
+html.js-deck .deck-card[data-slot="-3"]{--dx:calc(var(--s3) * -1);--rot:-16deg;--sc:.8;--dy:24px;z-index:3}
+
+html.js-deck .deck-nav{
+  display:flex;align-items:center;justify-content:center;gap:16px;margin-top:16px;
+}
+.deck-arrow{
+  width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--text);
+  font-family:inherit;font-size:22px;line-height:1;padding:0 0 4px;
+  transition:border-color .2s ease, background .2s ease, color .2s ease;
+}
+.deck-arrow:hover{border-color:var(--accent);background:var(--accent-soft);color:#ffd9bd}
+.deck-arrow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.deck-dots{display:flex;align-items:center;gap:8px}
+.deck-dot{
+  width:9px;height:9px;padding:0;border:0;border-radius:99px;cursor:pointer;
+  background:rgba(246,242,255,.24);
+  transition:width .3s ease, background .3s ease;
+}
+.deck-dot[aria-current="true"]{width:26px;background:var(--accent)}
+
+@media (max-width:560px){
+  html.js-deck .work-grid.deck{
+    --cw:clamp(178px,52vw,240px);
+    --s1:17%;--s2:29%;--s3:37%;
+    height:calc(var(--ch) + 32px);
+  }
+  html.js-deck .deck-card h3{font-size:14px;bottom:28px}
+  html.js-deck .deck-card .tag{font-size:12px;bottom:11px}
+}
+
 /* ---------- deliverables ---------- */
 .deliver{
   list-style:none;padding:0;margin:0;
