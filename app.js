@@ -16,6 +16,7 @@
   var soundBtn = nav ? nav.querySelector('[data-deck-sound]') : null;
   var active = 0;
   var soundOn = false;
+  var justEnabled = false;
 
   function videoOf(i) { return cards[i].querySelector('video'); }
 
@@ -83,7 +84,9 @@
   function enableSound() {
     if (soundOn) return;
     soundOn = true;
+    justEnabled = true;
     applySound();
+    setTimeout(function () { justEnabled = false; }, 700);
   }
 
   function stop(i) {
@@ -191,6 +194,9 @@
       if (dragged) return;
       var s = parseInt(c.getAttribute('data-slot'), 10);
       if (s !== 0) { go(i); return; }
+      // First tap turns the sound on and keeps the reel running; later taps
+      // are the normal play/pause toggle.
+      if (justEnabled) { justEnabled = false; play(i); return; }
       if (c.classList.contains('playing')) { stop(i); } else { play(i); }
     });
     c.addEventListener('keydown', function (e) {
