@@ -62,3 +62,57 @@
   }
 
 })();
+
+// Reveal on scroll: sections, cards and the six reels come in as they enter the
+// viewport, side-by-side items cascading one after another. No libraries.
+(function () {
+  var items = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+  if (!items.length) return;
+
+  function showAll() {
+    items.forEach(function (el) { el.classList.add('is-in'); });
+  }
+
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) { showAll(); return; }
+
+  // Stagger neighbours inside the same grid so they arrive one by one.
+  items.forEach(function (el) {
+    var group = el.parentNode;
+    if (!group || !group.children) return;
+    var sibs = Array.prototype.filter.call(group.children, function (c) {
+      return c.classList && c.classList.contains('reveal');
+    });
+    var i = sibs.indexOf(el);
+    if (i > 0) { el.style.setProperty('--reveal-delay', (Math.min(i, 5) % 3) * 90 + 'ms'); }
+  });
+
+  var io;
+  try {
+    io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add('is-in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    items.forEach(function (el) { io.observe(el); });
+  } catch (err) {
+    showAll();
+    return;
+  }
+
+  // Safety net: if anything on screen has not been revealed by the time the page
+  // has loaded (or a late layout change moved it), show it rather than leave it blank.
+  function sweep() {
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    items.forEach(function (el) {
+      if (el.classList.contains('is-in')) return;
+      var r = el.getBoundingClientRect();
+      if (r.top < vh * 0.92 && r.bottom > 0) { el.classList.add('is-in'); io.unobserve(el); }
+    });
+  }
+  window.addEventListener('load', sweep);
+  window.addEventListener('resize', function () { clearTimeout(window.__rvT); window.__rvT = setTimeout(sweep, 250); });
+})();
