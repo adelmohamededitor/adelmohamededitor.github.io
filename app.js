@@ -13,7 +13,9 @@
   var nextBtn = nav ? nav.querySelector('[data-deck-next]') : null;
   var dotsWrap = nav ? nav.querySelector('.deck-dots') : null;
   var dots = [];
+  var soundBtn = nav ? nav.querySelector('[data-deck-sound]') : null;
   var active = 0;
+  var soundOn = false;
 
   function videoOf(i) { return cards[i].querySelector('video'); }
 
@@ -61,6 +63,27 @@
     var p = v.play();
     if (p && p.catch) { p.catch(function () {}); }
     cards[i].classList.add('playing');
+    applySound();
+  }
+
+  // Sound: the deck starts muted (browsers only allow muted autoplay). The
+  // first tap anywhere on the deck, or the speaker button, turns it on; only
+  // the front card is ever audible.
+  function applySound() {
+    cards.forEach(function (c, i) {
+      var v = videoOf(i);
+      if (v) { v.muted = !(soundOn && i === active); }
+    });
+    if (soundBtn) {
+      soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+      soundBtn.setAttribute('aria-label', soundOn ? 'اقفل الصوت' : 'تشغيل الصوت');
+    }
+  }
+
+  function enableSound() {
+    if (soundOn) return;
+    soundOn = true;
+    applySound();
   }
 
   function stop(i) {
@@ -105,8 +128,9 @@
       var btn = reel.querySelector('.play');
       var v = reel.querySelector('video');
       function toggle() {
-        if (reel.classList.contains('playing')) { stop(cards.indexOf(reel)); }
-        else { play(cards.indexOf(reel)); }
+        var idx = cards.indexOf(reel);
+        if (reel.classList.contains('playing')) { stop(idx); }
+        else { soundOn = true; play(idx); }
       }
       if (btn) { btn.addEventListener('click', toggle); }
       if (v) { v.addEventListener('click', toggle); }
@@ -173,6 +197,17 @@
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(i); }
     });
   });
+
+  deck.addEventListener('pointerdown', enableSound, { once: true });
+  deck.addEventListener('keydown', enableSound, { once: true });
+  if (soundBtn) {
+    soundBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      soundOn = !soundOn;
+      applySound();
+      if (soundOn && videoOf(active) && videoOf(active).paused) { play(active); }
+    });
+  }
 
   if (prevBtn) { prevBtn.addEventListener('click', function () { go(active - 1); }); }
   if (nextBtn) { nextBtn.addEventListener('click', function () { go(active + 1); }); }
