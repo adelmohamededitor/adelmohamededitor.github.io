@@ -509,8 +509,10 @@
       var h = sec.querySelector('h1, h2');
       if (!h) return null;
       var p = docPos(h);
-      var x = Math.min(window.innerWidth - 10, Math.max(10, p.x + h.offsetWidth - 8));
-      var y = Math.max(28, p.y - 16);
+      // beside the heading's outer edge, level with its first line, so the
+      // marker never sits on the words and never hides under the sticky header
+      var x = Math.min(window.innerWidth - 8, Math.max(10, p.x + h.offsetWidth + 8));
+      var y = Math.max(28, p.y + Math.round(h.offsetHeight / 2));
       return { x: x, y: y };
     });
     var docH = Math.max(document.documentElement.scrollHeight, window.innerHeight);
