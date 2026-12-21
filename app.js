@@ -496,13 +496,21 @@
   var current = -1;
   var ticking = false;
 
+  // offsetTop/offsetLeft are used instead of getBoundingClientRect so the
+  // reveal animations (which translate elements) cannot skew the anchors.
+  function docPos(el) {
+    var x = 0, y = 0, n = el;
+    while (n) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    return { x: x, y: y };
+  }
+
   function measure() {
     anchors = sections.map(function (sec) {
       var h = sec.querySelector('h1, h2');
       if (!h) return null;
-      var r = h.getBoundingClientRect();
-      var x = Math.min(window.innerWidth - 10, Math.max(10, r.right - 4));
-      var y = Math.max(24, r.top + window.scrollY - 18);
+      var p = docPos(h);
+      var x = Math.min(window.innerWidth - 10, Math.max(10, p.x + h.offsetWidth - 8));
+      var y = Math.max(28, p.y - 16);
       return { x: x, y: y };
     });
     var docH = Math.max(document.documentElement.scrollHeight, window.innerHeight);
