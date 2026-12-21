@@ -507,7 +507,7 @@
   var mode = 'scroll';
   var modeT = 0;
   var orbit = null;
-  var raf = 0, last = 0;
+  var raf = 0, last = 0, lastScroll = Date.now();
   var debug = { frames: 0 };
 
   function progress() {
@@ -540,8 +540,8 @@
       ctx.beginPath();
       ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
       ctx.lineTo(trail[i].x, trail[i].y);
-      ctx.strokeStyle = 'rgba(255,' + Math.round(176 + 60 * a) + ',' + Math.round(120 + 96 * a) + ',' + (a * a * 0.5).toFixed(3) + ')';
-      ctx.lineWidth = 1 + 4.2 * a;
+      ctx.strokeStyle = 'rgba(255,' + Math.round(176 + 60 * a) + ',' + Math.round(120 + 96 * a) + ',' + (a * a * 0.72).toFixed(3) + ')';
+      ctx.lineWidth = 1 + 5.4 * a;
       ctx.lineCap = 'round';
       ctx.stroke();
     }
@@ -618,7 +618,7 @@
             rx: r.width / 2 + Math.min(46, W * 0.05),
             ry: r.height / 2 + Math.min(40, H * 0.04),
             a: -Math.PI / 2,
-            turns: Math.PI * 3.2
+            turns: Math.PI * 3
           };
           mode = 'orbit';
           modeT = 0;
@@ -628,7 +628,7 @@
         }
       }
     } else if (mode === 'orbit' && orbit) {
-      var step = orbit.turns * Math.min(1, dt / 1.45);
+      var step = orbit.turns * Math.min(1, dt / 2.0);
       orbit.a += step;
       star.x = orbit.cx + Math.cos(orbit.a) * orbit.rx;
       star.y = orbit.cy + Math.sin(orbit.a) * orbit.ry;
@@ -644,7 +644,8 @@
 
     if (moving) {
       trail.push({ x: star.x, y: star.y });
-      if (trail.length > 22) trail.shift();
+      var cap = mode === 'scroll' ? 22 : 32;
+      if (trail.length > cap) trail.shift();
     } else if (trail.length) {
       trail.shift();
     }
@@ -652,7 +653,9 @@
     draw();
 
     var busy = moving || trail.length || mode !== 'scroll';
-    if (busy && !document.hidden) { raf = requestAnimationFrame(frame); }
+    var idle = mode === 'scroll' && (Date.now() - lastScroll > 1200);
+    if (idle && trail.length) { trail.length = 0; draw(); busy = false; }
+    if (busy && !idle && !document.hidden) { raf = requestAnimationFrame(frame); }
     else { last = 0; }
   }
 
@@ -665,7 +668,7 @@
   var cta = document.querySelector('.hero-actions a[href="#work"]');
   if (cta) { cta.addEventListener('click', startDash); }
 
-  window.addEventListener('scroll', start, { passive: true });
+  window.addEventListener('scroll', function () { lastScroll = Date.now(); start(); }, { passive: true });
   window.addEventListener('resize', function () { narrow = window.innerWidth < 640; size(); reset(); start(); });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
