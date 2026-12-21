@@ -29,7 +29,7 @@ body{
 
 /* scroll-driven shooting star: fixed, behind all content, no layout impact */
 .sky{
-  position:fixed;inset:0;width:100%;height:100%;z-index:-1;
+  position:fixed;inset:0;width:100%;height:100%;z-index:15;
   display:block;pointer-events:none;
 }
 @media (prefers-reduced-motion: reduce){ .sky{display:none} }
