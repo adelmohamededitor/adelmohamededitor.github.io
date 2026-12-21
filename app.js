@@ -424,10 +424,14 @@
   }
 })();
 
-// Reveal on scroll: sections, cards and the deck come in as they enter the
-// viewport, side-by-side items cascading one after another. No libraries.
+// Scroll reveal: every marked block fades up as it enters the viewport, and
+// side-by-side items cascade one after another. Each element reveals once and
+// then the observer lets it go, so scrolling back up never re-runs it. If the
+// observer ever misses something (backgrounded tab, resize, an old browser)
+// a sweep shows it anyway: nothing is allowed to stay hidden. Transform and
+// opacity only.
 (function () {
-  var items = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+  var items = Array.prototype.slice.call(document.querySelectorAll('.reveal, .reveal-sec'));
   if (!items.length) return;
 
   function showAll() {
@@ -437,148 +441,44 @@
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce || !('IntersectionObserver' in window)) { showAll(); return; }
 
+  // Stagger inside one row: 70ms apart, capped at eight steps so a long list
+  // still finishes arriving well under half a second after it starts.
   items.forEach(function (el) {
-    var group = el.parentNode;
-    if (!group || !group.children) return;
-    var sibs = Array.prototype.filter.call(group.children, function (c) {
+    if (!el.classList.contains('reveal') || !el.parentNode) return;
+    var sibs = Array.prototype.filter.call(el.parentNode.children, function (c) {
       return c.classList && c.classList.contains('reveal');
     });
     var i = sibs.indexOf(el);
-    if (i > 0) { el.style.setProperty('--reveal-delay', (Math.min(i, 5) % 3) * 90 + 'ms'); }
+    if (i > 0) { el.style.setProperty('--reveal-delay', Math.min(i, 8) * 70 + 'ms'); }
   });
 
-  var io;
+  var io = null;
+  function reveal(el) {
+    if (el.classList.contains('is-in')) return;
+    el.classList.add('is-in');
+    if (io) { try { io.unobserve(el); } catch (e) {} }
+  }
+
   try {
     io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
-        if (e.isIntersecting) {
-          e.target.classList.add('is-in');
-          io.unobserve(e.target);
-        }
+        // isIntersecting covers entering from below; a block already scrolled
+        // past (bottom <= 0) was met on the way, so it shows too
+        if (e.isIntersecting || e.boundingClientRect.bottom <= 0) reveal(e.target);
       });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0 });
     items.forEach(function (el) { io.observe(el); });
-  } catch (err) {
-    showAll();
-    return;
-  }
+  } catch (err) { showAll(); return; }
 
   function sweep() {
     var vh = window.innerHeight || document.documentElement.clientHeight;
     items.forEach(function (el) {
       if (el.classList.contains('is-in')) return;
-      var r = el.getBoundingClientRect();
-      if (r.top < vh * 0.92 && r.bottom > 0) { el.classList.add('is-in'); io.unobserve(el); }
+      if (el.getBoundingClientRect().top < vh * 0.95) reveal(el);
     });
   }
   window.addEventListener('load', sweep);
-  window.addEventListener('resize', function () { clearTimeout(window.__rvT); window.__rvT = setTimeout(sweep, 250); });
-})();
-
-// Page guide: a small marker that lives in the document (not pinned to the
-// screen). It waits beside the heading of the section being entered, moves
-// ahead to the next heading when a new section comes in, and leaves a thin
-// thread behind it showing the path already walked. No libraries, no layout
-// impact, no animation loop: it only reacts to scroll and resize.
-(function () {
-  var guide = document.getElementById('guide');
-  if (!guide) return;
-  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  if (mq && mq.matches) { if (guide.parentNode) { guide.parentNode.removeChild(guide); } return; }
-
-  var dot = document.getElementById('guide-dot');
-  var svg = document.getElementById('guide-thread');
-  var path = document.getElementById('guide-path');
-  var grad = document.getElementById('guide-grad');
-  var sections = Array.prototype.slice.call(document.querySelectorAll('main > section'));
-  var anchors = [];
-  var walked = [];      // indices, in the order he met the headings
-  var current = -1;
-  var ticking = false;
-
-  // offsetTop/offsetLeft are used instead of getBoundingClientRect so the
-  // reveal animations (which translate elements) cannot skew the anchors.
-  function docPos(el) {
-    var x = 0, y = 0, n = el;
-    while (n) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
-    return { x: x, y: y };
-  }
-
-  function measure() {
-    anchors = sections.map(function (sec) {
-      var h = sec.querySelector('h1, h2');
-      if (!h) return null;
-      var p = docPos(h);
-      // beside the heading's outer edge, level with its first line, so the
-      // marker never sits on the words and never hides under the sticky header
-      var x = Math.min(window.innerWidth - 8, Math.max(10, p.x + h.offsetWidth + 8));
-      var y = Math.max(28, p.y + Math.round(h.offsetHeight / 2));
-      return { x: x, y: y };
-    });
-    var docH = Math.max(document.documentElement.scrollHeight, window.innerHeight);
-    svg.setAttribute('height', docH);
-    if (grad) { grad.setAttribute('y1', 0); grad.setAttribute('y2', docH); }
-  }
-
-  function drawThread() {
-    if (walked.length < 2) { path.setAttribute('d', ''); return; }
-    var d = '';
-    for (var i = 1; i < walked.length; i++) {
-      var a = anchors[walked[i - 1]], b = anchors[walked[i]];
-      if (!a || !b) continue;
-      var dy = b.y - a.y;
-      if (i === 1) { d += 'M' + a.x + ' ' + a.y; }
-      d += ' C' + a.x + ' ' + (a.y + dy * 0.45) + ' ' + b.x + ' ' + (b.y - dy * 0.45) + ' ' + b.x + ' ' + b.y;
-    }
-    path.setAttribute('d', d);
-  }
-
-  function moveTo(i) {
-    if (!anchors[i] || i === current) return;
-    current = i;
-    var seen = walked.lastIndexOf(i);
-    if (seen >= 0) { walked.length = seen + 1; }
-    else { walked.push(i); }
-    dot.style.left = anchors[i].x + 'px';
-    dot.style.top = anchors[i].y + 'px';
-    drawThread();
-  }
-
-  function activeIndex() {
-    var line = window.scrollY + window.innerHeight * 0.38;
-    var idx = 0;
-    for (var i = 0; i < anchors.length; i++) {
-      if (anchors[i] && anchors[i].y <= line) { idx = i; }
-    }
-    return idx;
-  }
-
-  function update() {
-    ticking = false;
-    moveTo(activeIndex());
-  }
-  function onScroll() {
-    if (!ticking) { ticking = true; requestAnimationFrame(update); }
-  }
-
-  measure();
-  moveTo(activeIndex());
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', function () {
-    measure();
-    drawThread();
-    current = -1;
-    moveTo(activeIndex());
-  });
-  window.addEventListener('load', function () { measure(); drawThread(); current = -1; moveTo(activeIndex()); });
-
-  // "شوف الشغل" sends the guide down to the work heading ahead of the scroll.
-  var cta = document.querySelector('.hero-actions a[href="#work"]');
-  if (cta) {
-    cta.addEventListener('click', function () {
-      for (var i = 0; i < sections.length; i++) {
-        if (sections[i].id === 'work') { moveTo(i); break; }
-      }
-    });
-  }
+  window.addEventListener('resize', function () { clearTimeout(window.__rvT); window.__rvT = setTimeout(sweep, 200); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) sweep(); });
+  setTimeout(sweep, 3000);
 })();
