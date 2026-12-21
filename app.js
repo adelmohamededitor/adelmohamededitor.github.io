@@ -542,8 +542,8 @@
         ctx.beginPath();
         ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
         ctx.lineTo(trail[i].x, trail[i].y);
-        ctx.strokeStyle = 'rgba(255,150,60,' + (a * a * 0.17).toFixed(3) + ')';
-        ctx.lineWidth = 3 + 13 * a;
+        ctx.strokeStyle = 'rgba(255,150,60,' + (a * a * 0.26).toFixed(3) + ')';
+        ctx.lineWidth = 3 + 15 * a;
         ctx.lineCap = 'round';
         ctx.stroke();
       }
@@ -552,8 +552,8 @@
         ctx.beginPath();
         ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
         ctx.lineTo(trail[i].x, trail[i].y);
-        ctx.strokeStyle = 'rgba(255,' + Math.round(196 + 44 * a) + ',' + Math.round(150 + 82 * a) + ',' + (a * a * 0.85).toFixed(3) + ')';
-        ctx.lineWidth = 0.8 + 3.6 * a;
+        ctx.strokeStyle = 'rgba(255,' + Math.round(196 + 44 * a) + ',' + Math.round(150 + 82 * a) + ',' + (a * a * 0.95).toFixed(3) + ')';
+        ctx.lineWidth = 1 + 4.2 * a;
         ctx.stroke();
       }
     }
