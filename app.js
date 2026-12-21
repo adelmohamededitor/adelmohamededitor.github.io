@@ -475,226 +475,100 @@
   window.addEventListener('resize', function () { clearTimeout(window.__rvT); window.__rvT = setTimeout(sweep, 250); });
 })();
 
-// Shooting star that lives with the scroll: a glowing head with a burning
-// trail that eases down the viewport as the page scrolls. Clicking the hero
-// CTA makes it dart down, streak across and loop around whichever reel is in
-// view, then it settles back into the scroll behaviour. Canvas, no libraries,
-// fixed behind the content so it never covers text. Nothing renders when the
-// tab is hidden, when it is idle, or when reduced motion is asked for.
+// Page guide: a small marker that lives in the document (not pinned to the
+// screen). It waits beside the heading of the section being entered, moves
+// ahead to the next heading when a new section comes in, and leaves a thin
+// thread behind it showing the path already walked. No libraries, no layout
+// impact, no animation loop: it only reacts to scroll and resize.
 (function () {
-  var cv = document.getElementById('sky');
-  if (!cv || !cv.getContext) return;
+  var guide = document.getElementById('guide');
+  if (!guide) return;
   var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  if (mq && mq.matches) { if (cv.parentNode) { cv.parentNode.removeChild(cv); } return; }
+  if (mq && mq.matches) { if (guide.parentNode) { guide.parentNode.removeChild(guide); } return; }
 
-  var ctx = cv.getContext('2d');
-  var W = 0, H = 0, DPR = 1;
+  var dot = document.getElementById('guide-dot');
+  var svg = document.getElementById('guide-thread');
+  var path = document.getElementById('guide-path');
+  var grad = document.getElementById('guide-grad');
+  var sections = Array.prototype.slice.call(document.querySelectorAll('main > section'));
+  var anchors = [];
+  var walked = [];      // indices, in the order he met the headings
+  var current = -1;
+  var ticking = false;
 
-  function size() {
-    DPR = Math.min(window.devicePixelRatio || 1, 1.5);
-    W = window.innerWidth; H = window.innerHeight;
-    cv.width = Math.round(W * DPR);
-    cv.height = Math.round(H * DPR);
-    cv.style.width = W + 'px';
-    cv.style.height = H + 'px';
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  }
-  size();
-
-  var narrow = W < 640;
-  var star = { x: 0, y: 0 };
-  var trail = [];
-  var mode = 'scroll';
-  var modeT = 0;
-  var orbit = null;
-  var raf = 0, last = 0, lastScroll = Date.now(), paused = false;
-
-  function progress() {
-    var max = document.documentElement.scrollHeight - window.innerHeight;
-    return max > 0 ? Math.min(1, Math.max(0, (window.scrollY || window.pageYOffset || 0) / max)) : 0;
+  function measure() {
+    anchors = sections.map(function (sec) {
+      var h = sec.querySelector('h1, h2');
+      if (!h) return null;
+      var r = h.getBoundingClientRect();
+      var x = Math.min(window.innerWidth - 10, Math.max(10, r.right - 4));
+      var y = Math.max(24, r.top + window.scrollY - 18);
+      return { x: x, y: y };
+    });
+    var docH = Math.max(document.documentElement.scrollHeight, window.innerHeight);
+    svg.setAttribute('height', docH);
+    if (grad) { grad.setAttribute('y1', 0); grad.setAttribute('y2', docH); }
   }
 
-  function target() {
-    var p = progress();
-    return {
-      x: (narrow ? W * 0.70 : W * 0.72) - p * W * 0.26,
-      y: H * 0.13 + p * H * 0.80
-    };
-  }
-
-  function reset() {
-    var t = target();
-    star.x = t.x; star.y = t.y;
-    trail.length = 0;
-    orbit = null;
-    mode = 'scroll';
-    draw();
-  }
-
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-    var i, a;
-    // burning trail: a wide soft pass for the glow, then a bright thin core
-    if (trail.length > 1) {
-      for (i = 1; i < trail.length; i++) {
-        a = i / trail.length;
-        ctx.beginPath();
-        ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
-        ctx.lineTo(trail[i].x, trail[i].y);
-        ctx.strokeStyle = 'rgba(255,150,60,' + (a * a * 0.26).toFixed(3) + ')';
-        ctx.lineWidth = 3 + 15 * a;
-        ctx.lineCap = 'round';
-        ctx.stroke();
-      }
-      for (i = 1; i < trail.length; i++) {
-        a = i / trail.length;
-        ctx.beginPath();
-        ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
-        ctx.lineTo(trail[i].x, trail[i].y);
-        ctx.strokeStyle = 'rgba(255,' + Math.round(196 + 44 * a) + ',' + Math.round(150 + 82 * a) + ',' + (a * a * 0.95).toFixed(3) + ')';
-        ctx.lineWidth = 1 + 4.2 * a;
-        ctx.stroke();
-      }
+  function drawThread() {
+    if (walked.length < 2) { path.setAttribute('d', ''); return; }
+    var d = '';
+    for (var i = 1; i < walked.length; i++) {
+      var a = anchors[walked[i - 1]], b = anchors[walked[i]];
+      if (!a || !b) continue;
+      var dy = b.y - a.y;
+      if (i === 1) { d += 'M' + a.x + ' ' + a.y; }
+      d += ' C' + a.x + ' ' + (a.y + dy * 0.45) + ' ' + b.x + ' ' + (b.y - dy * 0.45) + ' ' + b.x + ' ' + b.y;
     }
-    var g = ctx.createRadialGradient(star.x, star.y, 0, star.x, star.y, 21);
-    g.addColorStop(0, 'rgba(255,255,255,.98)');
-    g.addColorStop(0.28, 'rgba(255,214,170,.8)');
-    g.addColorStop(0.6, 'rgba(255,150,60,.3)');
-    g.addColorStop(1, 'rgba(248,115,22,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(star.x, star.y, 21, 0, 6.2832);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.98)';
-    ctx.beginPath();
-    ctx.arc(star.x, star.y, 2.4, 0, 6.2832);
-    ctx.fill();
+    path.setAttribute('d', d);
   }
 
-  function visibleBox(el) {
-    var r = el.getBoundingClientRect();
-    var w = Math.min(r.right, W) - Math.max(r.left, 0);
-    var h = Math.min(r.bottom, H) - Math.max(r.top, 0);
-    if (w < 40 || h < 40) return null;
-    return { r: r, area: w * h };
+  function moveTo(i) {
+    if (!anchors[i] || i === current) return;
+    current = i;
+    var seen = walked.lastIndexOf(i);
+    if (seen >= 0) { walked.length = seen + 1; }
+    else { walked.push(i); }
+    dot.style.left = anchors[i].x + 'px';
+    dot.style.top = anchors[i].y + 'px';
+    drawThread();
   }
 
-  function pickFrame() {
-    var sels = ['.deck-card[data-slot="0"]', '.phone', '.tl-screen'];
-    var best = null, i, el, b;
-    for (i = 0; i < sels.length; i++) {
-      el = document.querySelector(sels[i]);
-      if (!el) continue;
-      b = visibleBox(el);
-      if (b && (!best || b.area > best.area)) best = b;
+  function activeIndex() {
+    var line = window.scrollY + window.innerHeight * 0.38;
+    var idx = 0;
+    for (var i = 0; i < anchors.length; i++) {
+      if (anchors[i] && anchors[i].y <= line) { idx = i; }
     }
-    return best ? best.r : null;
+    return idx;
   }
 
-  function startDash() {
-    mode = 'dash';
-    modeT = 0;
-    start();
+  function update() {
+    ticking = false;
+    moveTo(activeIndex());
+  }
+  function onScroll() {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
   }
 
-  function frame(ts) {
-    raf = 0;
-    if (paused) { return; }
-    if (!last) last = ts;
-    var dt = Math.min(0.05, (ts - last) / 1000) || 0.016;
-    last = ts;
-    modeT += dt;
-    var k = 1 - Math.pow(1 - 0.10, dt * 60);
-    var t, r, moving = false;
-
-    if (mode === 'scroll') {
-      t = target();
-      var sway = Math.sin(ts / 900) * 9;
-      var dx = (t.x + sway - star.x) * k;
-      var dy = (t.y - star.y) * k;
-      star.x += dx; star.y += dy;
-      moving = Math.abs(dx) + Math.abs(dy) > 0.08;
-    } else if (mode === 'dash') {
-      r = pickFrame();
-      var tx = r ? r.left + r.width / 2 : W * 0.5;
-      var ty = r ? r.top - 10 : H * 0.5;
-      star.x += (tx - star.x) * 0.22;
-      star.y += (ty - star.y) * 0.22;
-      moving = true;
-      if (modeT > 0.55 || (r && Math.abs(star.y - ty) < 12 && Math.abs(star.x - tx) < 12)) {
-        r = pickFrame();
-        if (r) {
-          orbit = {
-            cx: r.left + r.width / 2,
-            cy: r.top + r.height / 2,
-            rx: r.width / 2 + Math.min(30, W * 0.04),
-            ry: r.height / 2 + Math.min(28, H * 0.03),
-            a: -Math.PI / 2,
-            turns: Math.PI * 3
-          };
-          mode = 'orbit';
-          modeT = 0;
-        } else {
-          mode = 'return';
-          modeT = 0;
-        }
-      }
-    } else if (mode === 'orbit' && orbit) {
-      var step = orbit.turns * Math.min(1, dt / 2.0);
-      orbit.a += step;
-      star.x = orbit.cx + Math.cos(orbit.a) * orbit.rx;
-      star.y = orbit.cy + Math.sin(orbit.a) * orbit.ry;
-      moving = true;
-      if (orbit.a >= -Math.PI / 2 + orbit.turns) { mode = 'return'; modeT = 0; orbit = null; }
-    } else {
-      t = target();
-      star.x += (t.x - star.x) * 0.06;
-      star.y += (t.y - star.y) * 0.06;
-      moving = true;
-      if (modeT > 0.9) { mode = 'scroll'; }
-    }
-
-    if (moving) {
-      trail.push({ x: star.x, y: star.y });
-      var cap = mode === 'scroll' ? 22 : 32;
-      if (trail.length > cap) trail.shift();
-    } else if (trail.length) {
-      trail.shift();
-    }
-
-    draw();
-
-    var busy = moving || trail.length || mode !== 'scroll';
-    var idle = mode === 'scroll' && (Date.now() - lastScroll > 1200);
-    if (idle && trail.length) { trail.length = 0; draw(); busy = false; }
-    if (busy && !idle && !document.hidden) { raf = requestAnimationFrame(frame); }
-    else { last = 0; }
-  }
-
-  function start() {
-    if (raf || document.hidden || paused) return;
-    last = 0;
-    raf = requestAnimationFrame(frame);
-  }
-
-  var cta = document.querySelector('.hero-actions a[href="#work"]');
-  if (cta) { cta.addEventListener('click', startDash); }
-
-  window.addEventListener('scroll', function () { lastScroll = Date.now(); start(); }, { passive: true });
-  window.addEventListener('resize', function () { narrow = window.innerWidth < 640; size(); reset(); start(); });
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
-    else { start(); }
+  measure();
+  moveTo(activeIndex());
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', function () {
+    measure();
+    drawThread();
+    current = -1;
+    moveTo(activeIndex());
   });
-  if (mq) {
-    var onChange = function () {
-      if (mq.matches) { if (cv.parentNode) { cv.parentNode.removeChild(cv); } if (raf) { cancelAnimationFrame(raf); raf = 0; } }
-      else { start(); }
-    };
-    if (mq.addEventListener) { mq.addEventListener('change', onChange); }
-    else if (mq.addListener) { mq.addListener(onChange); }
-  }
+  window.addEventListener('load', function () { measure(); drawThread(); current = -1; moveTo(activeIndex()); });
 
-  reset();
-  start();
+  // "شوف الشغل" sends the guide down to the work heading ahead of the scroll.
+  var cta = document.querySelector('.hero-actions a[href="#work"]');
+  if (cta) {
+    cta.addEventListener('click', function () {
+      for (var i = 0; i < sections.length; i++) {
+        if (sections[i].id === 'work') { moveTo(i); break; }
+      }
+    });
+  }
 })();
