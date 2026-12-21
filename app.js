@@ -535,27 +535,40 @@
   function draw() {
     ctx.clearRect(0, 0, W, H);
     var i, a;
-    for (i = 1; i < trail.length; i++) {
-      a = i / trail.length;
-      ctx.beginPath();
-      ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
-      ctx.lineTo(trail[i].x, trail[i].y);
-      ctx.strokeStyle = 'rgba(255,' + Math.round(176 + 60 * a) + ',' + Math.round(120 + 96 * a) + ',' + (a * a * 0.72).toFixed(3) + ')';
-      ctx.lineWidth = 1 + 5.4 * a;
-      ctx.lineCap = 'round';
-      ctx.stroke();
+    // burning trail: a wide soft pass for the glow, then a bright thin core
+    if (trail.length > 1) {
+      for (i = 1; i < trail.length; i++) {
+        a = i / trail.length;
+        ctx.beginPath();
+        ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+        ctx.lineTo(trail[i].x, trail[i].y);
+        ctx.strokeStyle = 'rgba(255,150,60,' + (a * a * 0.17).toFixed(3) + ')';
+        ctx.lineWidth = 3 + 13 * a;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+      for (i = 1; i < trail.length; i++) {
+        a = i / trail.length;
+        ctx.beginPath();
+        ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+        ctx.lineTo(trail[i].x, trail[i].y);
+        ctx.strokeStyle = 'rgba(255,' + Math.round(196 + 44 * a) + ',' + Math.round(150 + 82 * a) + ',' + (a * a * 0.85).toFixed(3) + ')';
+        ctx.lineWidth = 0.8 + 3.6 * a;
+        ctx.stroke();
+      }
     }
-    var g = ctx.createRadialGradient(star.x, star.y, 0, star.x, star.y, 17);
-    g.addColorStop(0, 'rgba(255,255,255,.95)');
-    g.addColorStop(0.32, 'rgba(255,212,168,.72)');
+    var g = ctx.createRadialGradient(star.x, star.y, 0, star.x, star.y, 21);
+    g.addColorStop(0, 'rgba(255,255,255,.98)');
+    g.addColorStop(0.28, 'rgba(255,214,170,.8)');
+    g.addColorStop(0.6, 'rgba(255,150,60,.3)');
     g.addColorStop(1, 'rgba(248,115,22,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(star.x, star.y, 17, 0, 6.2832);
+    ctx.arc(star.x, star.y, 21, 0, 6.2832);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.96)';
+    ctx.fillStyle = 'rgba(255,255,255,.98)';
     ctx.beginPath();
-    ctx.arc(star.x, star.y, 2.1, 0, 6.2832);
+    ctx.arc(star.x, star.y, 2.4, 0, 6.2832);
     ctx.fill();
   }
 
