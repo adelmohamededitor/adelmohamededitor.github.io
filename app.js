@@ -579,7 +579,13 @@
     return best ? best.r : null;
   }
 
+  // While the star dashes and loops it is lifted above the page so the circle
+  // around the reel frame is actually visible; it drops back behind the
+  // content (below every panel and every line of text) as soon as it settles.
+  function setTop(on) { cv.style.zIndex = on ? '3' : '-1'; }
+
   function startDash() {
+    setTop(true);
     mode = 'dash';
     modeT = 0;
     start();
@@ -615,8 +621,8 @@
           orbit = {
             cx: r.left + r.width / 2,
             cy: r.top + r.height / 2,
-            rx: r.width / 2 + Math.min(46, W * 0.05),
-            ry: r.height / 2 + Math.min(40, H * 0.04),
+            rx: r.width / 2 + Math.min(30, W * 0.04),
+            ry: r.height / 2 + Math.min(28, H * 0.03),
             a: -Math.PI / 2,
             turns: Math.PI * 3
           };
@@ -639,7 +645,7 @@
       star.x += (t.x - star.x) * 0.06;
       star.y += (t.y - star.y) * 0.06;
       moving = true;
-      if (modeT > 0.9) { mode = 'scroll'; }
+      if (modeT > 0.9) { mode = 'scroll'; setTop(false); }
     }
 
     if (moving) {
