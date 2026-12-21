@@ -507,7 +507,7 @@
   var mode = 'scroll';
   var modeT = 0;
   var orbit = null;
-  var raf = 0, last = 0, lastScroll = Date.now();
+  var raf = 0, last = 0, lastScroll = Date.now(), paused = false;
   var debug = { frames: 0 };
 
   function progress() {
@@ -593,6 +593,7 @@
 
   function frame(ts) {
     raf = 0;
+    if (paused) { return; }
     if (!last) last = ts;
     var dt = Math.min(0.05, (ts - last) / 1000) || 0.016;
     last = ts;
@@ -666,7 +667,7 @@
   }
 
   function start() {
-    if (raf || document.hidden) return;
+    if (raf || document.hidden || paused) return;
     last = 0;
     raf = requestAnimationFrame(frame);
   }
@@ -692,6 +693,8 @@
   window.__sky = {
     pos: function () { return { x: Math.round(star.x), y: Math.round(star.y), mode: mode, trail: trail.length }; },
     frames: function () { return debug.frames; },
+    pause: function () { paused = true; if (raf) { cancelAnimationFrame(raf); raf = 0; } },
+    resume: function () { paused = false; start(); },
     dash: startDash
   };
 
