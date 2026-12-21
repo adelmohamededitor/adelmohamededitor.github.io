@@ -474,3 +474,218 @@
   window.addEventListener('load', sweep);
   window.addEventListener('resize', function () { clearTimeout(window.__rvT); window.__rvT = setTimeout(sweep, 250); });
 })();
+
+// Shooting star that lives with the scroll: a glowing head with a burning
+// trail that eases down the viewport as the page scrolls. Clicking the hero
+// CTA makes it dart down, streak across and loop around whichever reel is in
+// view, then it settles back into the scroll behaviour. Canvas, no libraries,
+// fixed behind the content so it never covers text. Nothing renders when the
+// tab is hidden, when it is idle, or when reduced motion is asked for.
+(function () {
+  var cv = document.getElementById('sky');
+  if (!cv || !cv.getContext) return;
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  if (mq && mq.matches) { if (cv.parentNode) { cv.parentNode.removeChild(cv); } return; }
+
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+
+  function size() {
+    DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    cv.style.width = W + 'px';
+    cv.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  size();
+
+  var narrow = W < 640;
+  var star = { x: 0, y: 0 };
+  var trail = [];
+  var mode = 'scroll';
+  var modeT = 0;
+  var orbit = null;
+  var raf = 0, last = 0;
+  var debug = { frames: 0 };
+
+  function progress() {
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    return max > 0 ? Math.min(1, Math.max(0, (window.scrollY || window.pageYOffset || 0) / max)) : 0;
+  }
+
+  function target() {
+    var p = progress();
+    return {
+      x: (narrow ? W * 0.70 : W * 0.72) - p * W * 0.26,
+      y: H * 0.13 + p * H * 0.80
+    };
+  }
+
+  function reset() {
+    var t = target();
+    star.x = t.x; star.y = t.y;
+    trail.length = 0;
+    orbit = null;
+    mode = 'scroll';
+    draw();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    var i, a;
+    for (i = 1; i < trail.length; i++) {
+      a = i / trail.length;
+      ctx.beginPath();
+      ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+      ctx.lineTo(trail[i].x, trail[i].y);
+      ctx.strokeStyle = 'rgba(255,' + Math.round(176 + 60 * a) + ',' + Math.round(120 + 96 * a) + ',' + (a * a * 0.5).toFixed(3) + ')';
+      ctx.lineWidth = 1 + 4.2 * a;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+    var g = ctx.createRadialGradient(star.x, star.y, 0, star.x, star.y, 17);
+    g.addColorStop(0, 'rgba(255,255,255,.95)');
+    g.addColorStop(0.32, 'rgba(255,212,168,.72)');
+    g.addColorStop(1, 'rgba(248,115,22,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(star.x, star.y, 17, 0, 6.2832);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.96)';
+    ctx.beginPath();
+    ctx.arc(star.x, star.y, 2.1, 0, 6.2832);
+    ctx.fill();
+  }
+
+  function visibleBox(el) {
+    var r = el.getBoundingClientRect();
+    var w = Math.min(r.right, W) - Math.max(r.left, 0);
+    var h = Math.min(r.bottom, H) - Math.max(r.top, 0);
+    if (w < 40 || h < 40) return null;
+    return { r: r, area: w * h };
+  }
+
+  function pickFrame() {
+    var sels = ['.deck-card[data-slot="0"]', '.phone', '.tl-screen'];
+    var best = null, i, el, b;
+    for (i = 0; i < sels.length; i++) {
+      el = document.querySelector(sels[i]);
+      if (!el) continue;
+      b = visibleBox(el);
+      if (b && (!best || b.area > best.area)) best = b;
+    }
+    return best ? best.r : null;
+  }
+
+  function startDash() {
+    mode = 'dash';
+    modeT = 0;
+    start();
+  }
+
+  function frame(ts) {
+    raf = 0;
+    if (!last) last = ts;
+    var dt = Math.min(0.05, (ts - last) / 1000) || 0.016;
+    last = ts;
+    modeT += dt;
+    debug.frames++;
+    var k = 1 - Math.pow(1 - 0.10, dt * 60);
+    var t, r, moving = false;
+
+    if (mode === 'scroll') {
+      t = target();
+      var sway = Math.sin(ts / 900) * 9;
+      var dx = (t.x + sway - star.x) * k;
+      var dy = (t.y - star.y) * k;
+      star.x += dx; star.y += dy;
+      moving = Math.abs(dx) + Math.abs(dy) > 0.08;
+    } else if (mode === 'dash') {
+      r = pickFrame();
+      var tx = r ? r.left + r.width / 2 : W * 0.5;
+      var ty = r ? r.top - 10 : H * 0.5;
+      star.x += (tx - star.x) * 0.22;
+      star.y += (ty - star.y) * 0.22;
+      moving = true;
+      if (modeT > 0.55 || (r && Math.abs(star.y - ty) < 12 && Math.abs(star.x - tx) < 12)) {
+        r = pickFrame();
+        if (r) {
+          orbit = {
+            cx: r.left + r.width / 2,
+            cy: r.top + r.height / 2,
+            rx: r.width / 2 + Math.min(46, W * 0.05),
+            ry: r.height / 2 + Math.min(40, H * 0.04),
+            a: -Math.PI / 2,
+            turns: Math.PI * 3.2
+          };
+          mode = 'orbit';
+          modeT = 0;
+        } else {
+          mode = 'return';
+          modeT = 0;
+        }
+      }
+    } else if (mode === 'orbit' && orbit) {
+      var step = orbit.turns * Math.min(1, dt / 1.45);
+      orbit.a += step;
+      star.x = orbit.cx + Math.cos(orbit.a) * orbit.rx;
+      star.y = orbit.cy + Math.sin(orbit.a) * orbit.ry;
+      moving = true;
+      if (orbit.a >= -Math.PI / 2 + orbit.turns) { mode = 'return'; modeT = 0; orbit = null; }
+    } else {
+      t = target();
+      star.x += (t.x - star.x) * 0.06;
+      star.y += (t.y - star.y) * 0.06;
+      moving = true;
+      if (modeT > 0.9) { mode = 'scroll'; }
+    }
+
+    if (moving) {
+      trail.push({ x: star.x, y: star.y });
+      if (trail.length > 22) trail.shift();
+    } else if (trail.length) {
+      trail.shift();
+    }
+
+    draw();
+
+    var busy = moving || trail.length || mode !== 'scroll';
+    if (busy && !document.hidden) { raf = requestAnimationFrame(frame); }
+    else { last = 0; }
+  }
+
+  function start() {
+    if (raf || document.hidden) return;
+    last = 0;
+    raf = requestAnimationFrame(frame);
+  }
+
+  var cta = document.querySelector('.hero-actions a[href="#work"]');
+  if (cta) { cta.addEventListener('click', startDash); }
+
+  window.addEventListener('scroll', start, { passive: true });
+  window.addEventListener('resize', function () { narrow = window.innerWidth < 640; size(); reset(); start(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+    else { start(); }
+  });
+  if (mq) {
+    var onChange = function () {
+      if (mq.matches) { if (cv.parentNode) { cv.parentNode.removeChild(cv); } if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+      else { start(); }
+    };
+    if (mq.addEventListener) { mq.addEventListener('change', onChange); }
+    else if (mq.addListener) { mq.addListener(onChange); }
+  }
+
+  window.__sky = {
+    pos: function () { return { x: Math.round(star.x), y: Math.round(star.y), mode: mode, trail: trail.length }; },
+    frames: function () { return debug.frames; },
+    dash: startDash
+  };
+
+  reset();
+  start();
+})();
