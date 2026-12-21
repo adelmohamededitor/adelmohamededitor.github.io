@@ -27,12 +27,18 @@ body{
   overflow-x:hidden;
 }
 
-/* scroll-driven shooting star: fixed, behind all content, no layout impact */
-.sky{
-  position:fixed;inset:0;width:100%;height:100%;z-index:15;
-  display:block;pointer-events:none;
+/* page guide: a small marker that lives in the document and waits beside the
+   heading of the section being entered, with a thin thread of the path walked */
+.guide{position:absolute;top:0;left:0;width:100%;height:0;z-index:15;pointer-events:none}
+.guide-thread{position:absolute;top:0;left:0;width:100%;overflow:visible}
+.guide-dot{
+  position:absolute;width:6px;height:6px;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,#fff 0%,#ffd0ab 55%,#f87316 100%);
+  box-shadow:0 0 0 1px rgba(248,115,22,.5),0 0 9px 1px rgba(248,115,22,.35);
+  transform:translate(-50%,-50%);
+  transition:left .7s cubic-bezier(.25,.8,.3,1),top .7s cubic-bezier(.25,.8,.3,1);
 }
-@media (prefers-reduced-motion: reduce){ .sky{display:none} }
+@media (prefers-reduced-motion: reduce){ .guide{display:none} }
 
 /* galaxy backdrop taken from his carousel palette */
 .galaxy{
